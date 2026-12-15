@@ -48,7 +48,7 @@ stages:
         azureSubscriptionEndpoint: 'anand-service'
         azureResourceGroup: 'anand-rg'
         kubernetesCluster: 'anand-aks'
-        namespace: 'default'
+        namespace: 'namespace.yaml'
         manifests: |
           $(Build.SourcesDirectory)/deployment.yaml
         containers: |
