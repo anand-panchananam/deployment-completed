@@ -45,11 +45,12 @@ stages:
       inputs:
         action: deploy
         connectionType: azureResourceManager
-        azureSubscriptionEndpoint: 'anand-service'
+        azureSubscriptionConnection: 'anand-service'
         azureResourceGroup: 'anand-rg'
         kubernetesCluster: 'anand-aks'
-        namespace: 'namespace.yaml'
+        namespace: 'default'
         manifests: |
           $(Build.SourcesDirectory)/deployment.yaml
         containers: |
           $(containerRegistry)/$(repository):$(tag)
+
