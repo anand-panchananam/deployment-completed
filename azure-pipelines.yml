@@ -1,7 +1,3 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
 
 trigger:
 - main
@@ -10,24 +6,50 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  dockerRegistryServiceConnection: '2547b586-bfd0-4f67-a182-119aa8f642ce'
-  containerRegistry: 'vishnuacr'
+  dockerRegistryServiceConnection: 'service-deploy'
+  containerRegistry: 'vishnuacr.azurecr.io'
   repository: 'anand-image'
-  dockerfilepath: '$(Build.SourcesDirectory)/Dockerfile'
-  buildContext: '$(Build.sourcesDirectory)'
   tag: '$(Build.BuildId)'
 
 stages:
-  - stage: buildstage
-    displayName: dockerbuildstage
-    jobs:
-      - job: buildjob
-        displayName: dockerbildjob
-        steps:
-           - task: Docker@2
-             inputs:
-               containerRegistry: 'service-deploy'
-               repository: 'anand-image'
-               command: 'buildAndPush'
-               Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-               buildContext: '$(Build.sourcesDirectory)'
+
+# ---------------- BUILD STAGE ----------------
+- stage: buildstage
+  displayName: DockerBuildStage
+  jobs:
+  - job: buildjob
+    displayName: DockerBuildJob
+    steps:
+    - task: Docker@2
+      displayName: Build and Push Docker Image
+      inputs:
+        containerRegistry: '$(dockerRegistryServiceConnection)'
+        repository: '$(repository)'
+        command: 'buildAndPush'
+        Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)'
+        tags: |
+          $(tag)
+
+# ---------------- DEPLOYMENT STAGE ----------------
+- stage: deploymentstage
+  displayName: KubernetesDeploymentStage
+  dependsOn: buildstage
+  condition: succeeded()
+  jobs:
+  - job: deploymentjob
+    displayName: KubernetesDeploymentJob
+    steps:
+    - task: KubernetesManifest@1
+      displayName: Deploy Application to AKS
+      inputs:
+        action: deploy
+        connectionType: azureResourceManager
+        azureSubscriptionEndpoint: 'anand-service'
+        azureResourceGroup: 'anand-rg'
+        kubernetesCluster: 'anand-aks'
+        namespace: 'default'
+        manifests: |
+          $(Build.SourcesDirectory)/deployment.yaml
+        containers: |
+          $(containerRegistry)/$(repository):$(tag)
